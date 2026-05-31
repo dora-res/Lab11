@@ -20,6 +20,11 @@ class NotificationHelper(private val context: Context) {
 
         const val NOTIFICATION_ID = 1
         const val PROGRESS_NOTIFICATION_ID = 2
+        const val GROUP_SUMMARY_NOTIFICATION_ID = 300
+        private const val GROUP_NOTIFICATION_BASE_ID = 301
+        private const val REQUEST_CODE_GROUP = 105
+
+        private const val GROUP_KEY_REMINDERS = "com.example.lab11.BREAK_REMINDERS_GROUP"
 
         const val ACTION_SKIP = "action_skip"
         const val ACTION_SNOOZE = "action_snooze"
@@ -157,7 +162,72 @@ class NotificationHelper(private val context: Context) {
             }, 2000)
         }.start()
     }
+    fun showGroupedNotifications() {
+        if (!canPostNotifications()) {
+            return
+        }
 
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val openAppIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+
+        val openAppPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_GROUP,
+            openAppIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val unreadNotifications = listOf(
+            "Пора сделать перерыв после работы",
+            "Не забудьте размяться",
+            "Выпейте воды и отдохните 5 минут"
+        )
+
+        unreadNotifications.forEachIndexed { index, message ->
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_break)
+                .setContentTitle("Новое напоминание #${index + 1}")
+                .setContentText(message)
+                .setContentIntent(openAppPendingIntent)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setGroup(GROUP_KEY_REMINDERS)
+                .setAutoCancel(true)
+                .build()
+
+            notificationManager.notify(
+                GROUP_NOTIFICATION_BASE_ID + index,
+                notification
+            )
+        }
+
+        val summaryNotification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_break)
+            .setContentTitle("${unreadNotifications.size} непрочитанных уведомления")
+            .setContentText("Напоминания о работе и отдыхе")
+            .setContentIntent(openAppPendingIntent)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setGroup(GROUP_KEY_REMINDERS)
+            .setGroupSummary(true)
+            .setStyle(
+                NotificationCompat.InboxStyle()
+                    .setBigContentTitle("${unreadNotifications.size} непрочитанных уведомления")
+                    .addLine("Пора сделать перерыв после работы")
+                    .addLine("Не забудьте размяться")
+                    .addLine("Выпейте воды и отдохните 5 минут")
+                    .setSummaryText("Lab11")
+            )
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(
+            GROUP_SUMMARY_NOTIFICATION_ID,
+            summaryNotification
+        )
+    }
     fun scheduleReminder(delayMinutes: Long) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 

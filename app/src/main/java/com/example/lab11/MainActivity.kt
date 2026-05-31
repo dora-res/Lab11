@@ -190,8 +190,31 @@ fun BreakReminderScreen() {
         ) {
             Text("Загрузить файл")
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = {
+                if (checkNotificationPermission(context)) {
+                    notificationPermissionGranted = true
+
+                    val helper = NotificationHelper(context)
+                    helper.showGroupedNotifications()
+                } else {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            },
+            enabled = notificationPermissionGranted ||
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        ) {
+            Text("Показать группу уведомлений")
+        }
+
     }
 }
+
 
 fun checkNotificationPermission(context: android.content.Context): Boolean {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
