@@ -171,6 +171,25 @@ fun BreakReminderScreen() {
         ) {
             Text("Тест уведомления (сейчас)")
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = {
+                if (checkNotificationPermission(context)) {
+                    val helper = NotificationHelper(context)
+                    helper.showProgressNotification()
+                } else {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            },
+            enabled = notificationPermissionGranted ||
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        ) {
+            Text("Загрузить файл")
+        }
     }
 }
 
