@@ -15,16 +15,26 @@ class NotificationReceiver : BroadcastReceiver() {
         
         when (intent.action) {
             NotificationHelper.ACTION_SKIP -> {
-                // Пользователь решил пропустить перерыв
                 notificationManager.cancel(NotificationHelper.NOTIFICATION_ID)
-                Toast.makeText(context, "Перерыв пропущен", Toast.LENGTH_SHORT).show()
+                notificationManager.cancel(NotificationHelper.CUSTOM_NOTIFICATION_ID)
+
+                Toast.makeText(
+                    context,
+                    "Уведомление закрыто",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
             NotificationHelper.ACTION_SNOOZE -> {
-                // Пользователь отложил перерыв на 5 минут
                 notificationManager.cancel(NotificationHelper.NOTIFICATION_ID)
-                
+                notificationManager.cancel(NotificationHelper.CUSTOM_NOTIFICATION_ID)
+
                 NotificationHelper(context).scheduleReminder(5)
-                Toast.makeText(context, "Напоминание отложено на 5 минут", Toast.LENGTH_SHORT).show()
+
+                Toast.makeText(
+                    context,
+                    "Напоминание отложено на 5 минут",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }

@@ -212,6 +212,27 @@ fun BreakReminderScreen() {
             Text("Показать группу уведомлений")
         }
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = {
+                if (checkNotificationPermission(context)) {
+                    notificationPermissionGranted = true
+
+                    val helper = NotificationHelper(context)
+                    helper.showCustomNotification()
+                } else {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            },
+            enabled = notificationPermissionGranted ||
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        ) {
+            Text("Кастомное уведомление")
+        }
+
     }
 }
 
