@@ -13,7 +13,15 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import android.widget.RemoteViews
-
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
+import androidx.core.app.Person
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.FileOutputStream
 class NotificationHelper(private val context: Context) {
 
     companion object {
@@ -28,6 +36,8 @@ class NotificationHelper(private val context: Context) {
         private const val REQUEST_CODE_CUSTOM_NOTIFICATION = 106
         private const val REQUEST_CODE_CUSTOM_SNOOZE = 107
         private const val REQUEST_CODE_CUSTOM_CLOSE = 108
+        const val MESSAGING_NOTIFICATION_ID = 500
+        private const val REQUEST_CODE_MESSAGING = 109
 
         private const val GROUP_KEY_REMINDERS = "com.example.lab11.BREAK_REMINDERS_GROUP"
 
@@ -364,6 +374,116 @@ class NotificationHelper(private val context: Context) {
             .build()
 
         notificationManager.notify(CUSTOM_NOTIFICATION_ID, notification)
+    }
+
+    private fun drawableToBitmap(drawableResId: Int): Bitmap {
+        val drawable = ContextCompat.getDrawable(context, drawableResId)
+            ?: ColorDrawable(android.graphics.Color.LTGRAY)
+
+        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            return drawable.bitmap
+        }
+
+        val width = if (drawable.intrinsicWidth > 0) {
+            drawable.intrinsicWidth
+        } else {
+            240
+        }
+
+        val height = if (drawable.intrinsicHeight > 0) {
+            drawable.intrinsicHeight
+        } else {
+            160
+        }
+
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
+
+        return bitmap
+    }
+
+    private fun createImageAttachmentUri(): Uri {
+        val bitmap = drawableToBitmap(R.drawable.chat_attachment)
+
+        val imagesDir = File(context.cacheDir, "notification_images")
+        if (!imagesDir.exists()) {
+            imagesDir.mkdirs()
+        }
+
+        val imageFile = File(imagesDir, "chat_attachment.png")
+
+        FileOutputStream(imageFile).use { outputStream ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
+        }
+
+        return FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            imageFile
+        )
+    }
+
+    fun showMessagingNotificationWithImage() {
+        if (!canPostNotifications()) {
+            return
+        }
+
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val openAppIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val openAppPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_MESSAGING,
+            openAppIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val imageUri = createImageAttachmentUri()
+
+        val user = Person.Builder()
+            .setName("Вы")
+            .build()
+
+        val bot = Person.Builder()
+            .setName("Break Bot")
+            .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(context, R.drawable.ic_break))
+            .build()
+
+        val now = System.currentTimeMillis()
+
+        val imageMessage = NotificationCompat.MessagingStyle.Message(
+            "Вот изображение с напоминанием о перерыве",
+            now - 30_000,
+            bot
+        ).setData("image/png", imageUri)
+
+        val messagingStyle = NotificationCompat.MessagingStyle(user)
+            .setConversationTitle("Чат напоминаний")
+            .addMessage("Привет! Ты давно работаешь без паузы.", now - 90_000, bot)
+            .addMessage("Понял, сейчас закончу задачу.", now - 60_000, user)
+            .addMessage(imageMessage)
+            .addMessage("Сделай короткий перерыв на 5 минут.", now, bot)
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_break)
+            .setContentTitle("Чат напоминаний")
+            .setContentText("Новое сообщение с изображением")
+            .setStyle(messagingStyle)
+            .setContentIntent(openAppPendingIntent)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(MESSAGING_NOTIFICATION_ID, notification)
     }
 
 }
